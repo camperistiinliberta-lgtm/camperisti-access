@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <title>Camperisti In Libertà – Access Control</title>
+
+  <!-- Manifest PWA -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#050511">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --neon-blue: #00e5ff;
+      --neon-pink: #ff00ff;
+      --neon-orange: #ff9e00;
+      --neon-purple: #9b5dff;
+      --bg-dark: #050511;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #050511 0, #020208 45%, #000 100%);
+      color: #ffffff;
+      overflow: hidden;
+    }
+
+    /* Sfondo con logo */
+    .bg-logo {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background: #000;
+    }
+
+    .bg-logo::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: url("Logo-Principale.png"); /* metti il file nella stessa cartella */
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: contain;
+      opacity: 0.22;
+      filter: drop-shadow(0 0 40px rgba(0, 229, 255, 0.9));
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(circle at top left, rgba(0, 229, 255, 0.2), transparent 55%),
+        radial-gradient(circle at bottom right, rgba(255, 0, 255, 0.25), transparent 55%);
+      mix-blend-mode: screen;
+    }
+
+    .app-shell {
+      position: relative;
+      width: min(900px, 95vw);
+      padding: 32px 24px 28px;
+      border-radius: 28px;
+      background: linear-gradient(135deg, rgba(5, 5, 24, 0.95), rgba(7, 2, 20, 0.95));
+      box-shadow:
+        0 0 20px rgba(0, 0, 0, 0.9),
+        0 0 40px rgba(0, 229, 255, 0.35),
+        0 0 80px rgba(255, 0, 255, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(18px);
+    }
+
+    .app-shell::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      background: conic-gradient(
+        from 180deg,
+        var(--neon-blue),
+        var(--neon-pink),
+        var(--neon-orange),
+        var(--neon-purple),
+        var(--neon-blue)
+      );
+      opacity: 0.18;
+      z-index: -1;
+      filter: blur(12px);
+    }
+
+    .app-header {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .app-title {
+      font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-shadow:
+        0 0 12px rgba(0, 229, 255, 0.9),
+        0 0 22px rgba(255, 0, 255, 0.6);
+      background: linear-gradient(90deg, var(--neon-blue), var(--neon-pink));
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+
+    .app-subtitle {
+      font-size: 0.95rem;
+      opacity: 0.8;
+    }
+
+    .button-grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 700px) {
+      .button-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .neon-button {
+      position: relative;
+      padding: 18px 16px;
+      border-radius: 18px;
+      border: none;
+      cursor: pointer;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #ffffff;
+      background: radial-gradient(circle at top left, rgba(0, 229, 255, 0.35), rgba(15, 10, 40, 0.9));
+      box-shadow:
+        0 0 10px rgba(0, 0, 0, 0.9),
+        0 0 18px rgba(0, 229, 255, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-decoration: none;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, filter 0.16s ease;
+      overflow: hidden;
+    }
+
+    .neon-button span.icon {
+      font-size: 1.3rem;
+      opacity: 0.9;
+    }
+
+    .neon-button::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(120deg, rgba(0, 229, 255, 0.6), rgba(255, 0, 255, 0.7));
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      mix-blend-mode: screen;
+    }
+
+    .neon-button:hover {
+      transform: translateY(-3px) scale(1.01);
+      box-shadow:
+        0 0 20px rgba(0, 229, 255, 0.95),
+        0 0 40px rgba(255, 0, 255, 0.8);
+      filter: brightness(1.15);
+    }
+
+    .neon-button:hover::before {
+      opacity: 0.4;
+    }
+
+    .neon-button:active {
+      transform: translateY(0) scale(0.99);
+      box-shadow:
+        0 0 10px rgba(0, 229, 255, 0.7),
+        0 0 24px rgba(255, 0, 255, 0.6);
+    }
+
+    .btn-email {
+      background: radial-gradient(circle at top left, rgba(0, 229, 255, 0.45), rgba(5, 10, 40, 0.95));
+    }
+
+    .btn-fb {
+      background: radial-gradient(circle at top, rgba(155, 93, 255, 0.65), rgba(10, 7, 35, 0.95));
+    }
+
+    .btn-drive {
+      background: radial-gradient(circle at bottom right, rgba(255, 158, 0, 0.55), rgba(18, 8, 25, 0.95));
+    }
+
+    /* Pulsante Drive con freccia */
+    .drive-toggle {
+      justify-content: space-between;
+      padding-inline: 18px;
+    }
+
+    .drive-toggle .label-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .drive-toggle .chevron {
+      font-size: 1rem;
+      opacity: 0.8;
+      transition: transform 0.2s ease;
+    }
+
+    .drive-toggle.is-open .chevron {
+      transform: rotate(180deg);
+    }
+
+    /* SOTTOMENU DRIVE – con effetto morbido */
+    .drive-submenu {
+      grid-column: 1 / -1;
+      border-radius: 18px;
+      background: rgba(3, 3, 15, 0.96);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      box-shadow:
+        0 0 18px rgba(0, 0, 0, 0.9),
+        0 0 26px rgba(0, 229, 255, 0.35);
+
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+
+      max-height: 0;
+      opacity: 0;
+      padding: 0 16px;
+      padding-top: 0;
+      padding-bottom: 0;
+      overflow: hidden;
+      transform: translateY(-6px);
+
+      transition:
+        max-height 0.35s ease,
+        opacity 0.3s ease,
+        transform 0.3s ease,
+        padding-top 0.3s ease,
+        padding-bottom 0.3s ease;
+    }
+
+    .drive-submenu.is-open {
+      max-height: 600px;
+      opacity: 1;
+      transform: translateY(0);
+      padding-top: 14px;
+      padding-bottom: 14px;
+    }
+
+    .drive-submenu a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      text-decoration: none;
+      color: #ffffff;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: radial-gradient(circle at left, rgba(255, 158, 0, 0.4), rgba(10, 5, 20, 0.9));
+      box-shadow:
+        0 0 8px rgba(0, 0, 0, 0.8),
+        0 0 14px rgba(255, 158, 0, 0.5);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+
+    .drive-submenu a .icon {
+      font-size: 1rem;
+    }
+
+    .drive-submenu a:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.1);
+      box-shadow:
+        0 0 14px rgba(255, 158, 0, 0.8),
+        0 0 26px rgba(0, 229, 255, 0.5);
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      font-size: 0.75rem;
+      text-align: center;
+      opacity: 0.6;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg-logo"></div>
+  <div class="vignette"></div>
+
+  <main class="app-shell">
+    <header class="app-header">
+      <h1 class="app-title">Camperisti In Libertà – Access Control</h1>
+      <p class="app-subtitle">Pannello rapido di accesso per lo staff.</p>
+    </header>
+
+    <section class="button-grid">
+      <!-- 1) EMAIL: apre Gmail -->
+      <a class="neon-button btn-email" href="https://mail.google.com/mail/u/0/" target="_blank" rel="noopener noreferrer">
+        <span class="icon">📧</span>
+        <span>E-mail</span>
+      </a>
+
+      <!-- 2) GRUPPO FB -->
+      <a class="neon-button btn-fb"
+         href="https://www.facebook.com/groups/1499906937758577"
+         target="_blank" rel="noopener noreferrer">
+        <span class="icon">📘</span>
+        <span>Gruppo FB</span>
+      </a>
+
+      <!-- 3) ARCHIVIO: Sottomenu Drive -->
+      <button class="neon-button btn-drive drive-toggle" type="button">
+        <span class="label-wrap">
+          <span class="icon">📂</span>
+          <span>Archivio</span>
+        </span>
+        <span class="chevron">▼</span>
+      </button>
+
+      <!-- SOTTOMENU DRIVE -->
+      <div class="drive-submenu">
+        <a href="https://drive.google.com/drive/folders/1MPkYOpfNtvsysBYQA2IlBmGTBX0NJnRy" target="_blank" rel="noopener noreferrer">
+          <span class="icon">🌐</span>
+          <span>Principale</span>
+        </a>
+
+        <a href="https://drive.google.com/drive/folders/1TO7Dcree41NWDph5-9dycMu6ygIWMxRj" target="_blank" rel="noopener noreferrer">
+          <span class="icon">🔐</span>
+          <span>ID &amp; Password</span>
+        </a>
+
+        <a href="https://drive.google.com/drive/folders/18PALxXB-FQCbFoiHMPdjpZbCOHrBiC7v" target="_blank" rel="noopener noreferrer">
+          <span class="icon">🎨</span>
+          <span>Loghi</span>
+        </a>
+
+        <a href="https://drive.google.com/drive/folders/1Z-POc0NEDeMKju3dfVC3gYAI25QBMmNg" target="_blank" rel="noopener noreferrer">
+          <span class="icon">📅</span>
+          <span>Riunioni</span>
+        </a>
+
+        <a href="https://drive.google.com/drive/folders/1CYp0GyXFzozJk59odlQvTyeQo8534xbU" target="_blank" rel="noopener noreferrer">
+          <span class="icon">🎬</span>
+          <span>Video</span>
+        </a>
+
+        <a href="https://drive.google.com/drive/folders/1De4Fd_aHZbYff1TR3yK2Z5rJQdnpHCn4" target="_blank" rel="noopener noreferrer">
+          <span class="icon">📜</span>
+          <span>Regole</span>
+        </a>
+
+        <a href="https://drive.google.com/drive/folders/1btMIcaj2kllU2v7t2sAbzKYjjPBaIDpB" target="_blank" rel="noopener noreferrer">
+          <span class="icon">🤝</span>
+          <span>Partners</span>
+        </a>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Tieni il browser connesso all’account <strong>camperistiinliberta@gmail.com</strong>:
+      così i pulsanti ti portano direttamente ai servizi senza rifare il login.
+    </p>
+  </main>
+
+  <!-- Script sottomenu Drive -->
+  <script>
+    const driveToggle = document.querySelector('.drive-toggle');
+    const driveSubmenu = document.querySelector('.drive-submenu');
+
+    if (driveToggle && driveSubmenu) {
+      driveToggle.addEventListener('click', () => {
+        driveSubmenu.classList.toggle('is-open');
+        driveToggle.classList.toggle('is-open');
+      });
+    }
+  </script>
+
+  <!-- Registrazione service worker -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker
+          .register('./sw.js')
+          .catch(console.error);
+      });
+    }
+  </script>
+</body>
+</html>
+
+
